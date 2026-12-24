@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skinvelope Streams</title>
+<style>
+/* Everything is scoped to .nx-streams and prefixed nx-, so it can sit inside an existing page. */
+@font-face { font-family: "nx-title"; font-style: normal; src: url(assets/title-font.woff2) format("woff2"); }
+@font-face { font-family: "nx-text"; src: url(assets/text-font.woff2) format("woff2"); }
+.nx-streams {
+  --nx-bg: #07000E;       /* page: palette purple taken almost to black */
+  --nx-violet: #7139BF;   /* palette: button when pressed or hovered */
+  --nx-light: #CBAEF2;    /* palette: live marker, frame, fine lines */
+  --nx-text: #F3ECFA;
+  --nx-muted: #9F8BB8;
+  --nx-round: 20px;       /* corner size of the main picture; the rest follow from it */
+  --nx-hair: rgba(203, 174, 242, .16);
+  --nx-title: "nx-title", Optima, "Gill Sans", sans-serif;
+  position: relative; isolation: isolate;
+  display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(300px, 1fr); gap: clamp(28px, 3.4vw, 52px) clamp(40px, 6vw, 104px); align-items: start;
+  min-height: 100vh; padding: clamp(20px, 5vw, 80px); color: var(--nx-text);
+  /* grain over dark satin */
+  background: url(assets/grain.png) 0 0 / 180px, url(assets/satin.jpg) center / cover, var(--nx-bg);
+  font: 400 16px/1.5 "nx-text", Optima, "Gill Sans", sans-serif; color-scheme: dark;
+}
+.nx-streams *, .nx-streams *::before { box-sizing: border-box; }
+.nx-streams h2, .nx-streams h3, .nx-streams p, .nx-streams ul { margin: 0; padding: 0; font-weight: 400; list-style: none; }
+.nx-streams button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.nx-streams canvas, .nx-streams iframe, .nx-streams img { display: block; width: 100%; height: 100%; border: 0; object-fit: cover; }
+.nx-streams svg { width: 16px; height: 16px; fill: currentColor; }
+.nx-streams :focus-visible { outline: 1px solid var(--nx-light); outline-offset: 4px; }
+
+.nx-back { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.nx-streams .nx-back canvas { position: sticky; top: 0; height: 100vh; max-height: 100%; }
+
+.nx-streams .nx-site { grid-column: 1 / -1; margin: 0; font: italic 400 clamp(24px, 2.2vw, 32px)/1.1 var(--nx-title); font-synthesis: style; text-transform: uppercase; letter-spacing: .03em; }
+
+.nx-stage { position: sticky; top: clamp(20px, 5vw, 80px); }
+.nx-screen { border-radius: var(--nx-round); position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #040008; }
+.nx-screen > canvas, .nx-screen > img { filter: brightness(.82) contrast(1.06); animation: nx-reveal .9s ease-out; }
+@keyframes nx-rush { from { opacity: 0; transform: translateX(-36px); } }
+@keyframes nx-reveal { from { filter: brightness(0); } }
+.nx-screen:fullscreen { aspect-ratio: auto; border-radius: 0; }
+.nx-ctl { position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: 6px; padding: 40px 14px 8px; background: linear-gradient(to top, rgba(4,0,8,.8), rgba(4,0,8,0)); }
+.nx-ctl button { width: 44px; height: 44px; display: grid; place-items: center; }
+.nx-ctl button:last-child { margin-left: auto; }
+.nx-live { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; }
+.nx-live::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--nx-light); }
+.nx-live[data-paused="true"]::before { background: none; box-shadow: 0 0 0 1px var(--nx-light); }
+
+.nx-now { margin-top: clamp(28px, 3.4vw, 48px); text-align: center; }
+.nx-now h2 { font: italic 400 clamp(32px, 4.4vw, 68px)/1.02 var(--nx-title); font-synthesis: style; text-transform: uppercase; letter-spacing: .005em; animation: nx-rush .55s cubic-bezier(.1, .8, .2, 1); text-wrap: balance; }
+.nx-streams .nx-by { margin-top: 16px; font-size: 16px; color: var(--nx-muted); }
+.nx-streams .nx-follow { border-radius: calc(var(--nx-round) * .7); margin-top: 28px; height: 48px; min-width: 168px; padding: 0 32px; border: 1px solid rgba(203, 174, 242, .5); transition: background .25s, border-color .25s; }
+.nx-streams .nx-follow:hover { background: var(--nx-violet); border-color: var(--nx-violet); }
+.nx-streams .nx-follow[aria-pressed="true"] { border-color: transparent; color: var(--nx-light); }
+.nx-streams .nx-follow[aria-pressed="true"]:hover { background: none; border-color: var(--nx-hair); }
+
+.nx-bin + .nx-bin { margin-top: 52px; }
+.nx-bin h3 { font: italic 400 23px/1.2 var(--nx-title); font-synthesis: style; text-transform: uppercase; letter-spacing: .03em; padding-bottom: 16px; border-bottom: 1px solid var(--nx-hair); }
+.nx-streams .nx-row { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 20px; align-items: center; width: 100%; padding: 14px 0; text-align: left; }
+.nx-pic { border-radius: calc(var(--nx-round) / 2); aspect-ratio: 16 / 9; overflow: hidden; background: #040008; }
+.nx-pic > * { filter: brightness(.55) saturate(.8); transition: filter .35s; }
+.nx-row:hover .nx-pic > * { filter: none; }
+.nx-row[aria-pressed="true"] .nx-pic { outline: 1px solid var(--nx-light); outline-offset: 4px; }
+.nx-row[aria-pressed="true"] .nx-pic > * { filter: none; }
+.nx-name { display: block; font-size: 16px; line-height: 1.35; color: #CFC2DE; overflow-wrap: anywhere; transition: color .25s; }
+.nx-row:hover .nx-name, .nx-row[aria-pressed="true"] .nx-name { color: var(--nx-text); }
+.nx-who { color: var(--nx-muted); font-size: 14px; }
+.nx-none { color: var(--nx-muted); padding: 16px 0; }
+
+@media (max-width: 900px) {
+  .nx-streams { grid-template-columns: minmax(0, 1fr); padding: 0 0 56px; gap: 56px; }
+  .nx-streams .nx-site { padding: 22px 24px 0; margin-bottom: -50px; }
+  .nx-stage { position: static; padding: 16px 16px 0; }
+  .nx-now { padding: 0 8px; }
+  .nx-list { padding: 0 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .nx-streams * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body style="margin:0;background:#07000E">
+
+<!-- Copy from here: one empty container, the styles above and the script below. -->
+<section class="nx-streams" id="nx-streams" aria-label="Skinvelope Streams"></section>
+
+<script>
+(function () {
+  "use strict";
+  const ICON = { play: '<path d="M5 2.500v13l11-6.500z"/>', pause: '<path d="M4 3h3.500v12H4zM10.500 3H14v12h-3.500z"/>', full: '<path d="M2 2h5v1.500H3.500V7H2zM11 2h5v5h-1.500V3.500H11zM2 11h1.500v3.500H7V16H2zM14.500 11H16v5h-5v-1.500h3.500z"/>' };
+  const icon = n => '<svg viewBox="0 0 18 18" aria-hidden="true">' + ICON[n] + "</svg>";
+  function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+
+  /* Placeholder pictures, drawn in code. Not used once a stream has a real "image" or "embed". */
+  function rand(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const rgb = h => h[0] === "r" ? h.match(/\d+/g).map(Number) : [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+  const mix = (a, b, k) => { a = rgb(a); b = rgb(b); return "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * k)) + ")"; };
+  function wave(x, seed, oct) { // smooth value noise
+    let y = 0, amp = .5, f = 1;
+    for (let o = 0; o < oct; o++) {
+      const p = x * f + seed * 17.3 + o * 9.1, i = Math.floor(p), t = p - i, s = t * t * (3 - 2 * t);
+      const h = n => { const v = Math.sin(n * 127.1 + seed * 3.7) * 43758.5453; return v - Math.floor(v); };
+      y += (h(i) * (1 - s) + h(i + 1) * s) * amp; amp *= .5; f *= 2.1;
+    }
+    return y;
+  }
+  const HUE = { violet: ["#10011f", "#6638a6", "#cbaef2"], rose: ["#17021f", "#7c2f78", "#f0b6da"], indigo: ["#08041c", "#39379c", "#b5bdf6"], deep: ["#0c0118", "#4a2280", "#b89ae0"] };
+  const EXTRA = {
+    silk(g, w, h, hue, r, t, seed) {
+      const W = 240, H = 135, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"), d = x.createImageData(W, H), [a, b, l] = hue.map(rgb);
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+        const u = i / W, v = j / H, f = Math.sin((u * 1.1 + v * .8) * 8 + seed + Math.sin(v * 4 + u * 2 + t * .15) * 1.500 + Math.sin(u * 5 - v * 3 + seed) * .9), k = Math.pow(.5 + .5 * f, 1.800), p = (j * W + i) * 4;
+        for (let q = 0; q < 3; q++) d.data[p + q] = k < .6 ? a[q] + (b[q] - a[q]) * k / .6 : b[q] + (l[q] - b[q]) * (k - .6) / .4 * .75;
+        d.data[p + 3] = 255;
+      }
+      x.putImageData(d, 0, 0); g.imageSmoothingQuality = "high"; g.drawImage(c, 0, 0, w, h);
+    },
+    stage(g, w, h, [dark, mid, light], r, t, seed, grad) {
+      g.fillStyle = grad(0, 0, 0, h, [0, dark], [.8, mix(dark, mid, .55)], [1, dark]); g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 6; i++) { const x = w * (.1 + i * .16), e = w * (.5 + (i - 2.500) * -.09) + Math.sin(t * .5 + i * 1.300) * w * .08, s = w * .075; g.fillStyle = grad(x, 0, e, h * .85, [0, "rgba(" + rgb(light) + ",.42)"], [1, "rgba(" + rgb(mid) + ",.03)"]); g.beginPath(); g.moveTo(x - w * .004, 0); g.lineTo(x + w * .004, 0); g.lineTo(e + s, h * .85); g.lineTo(e - s, h * .85); g.fill(); }
+      g.globalCompositeOperation = "source-over"; g.fillStyle = dark;
+      const px = w * .5, py = h * .74; g.beginPath(); g.arc(px, py - h * .27, h * .033, 0, 7); g.fill(); g.beginPath(); g.moveTo(px - h * .06, py - h * .21); g.quadraticCurveTo(px, py - h * .25, px + h * .06, py - h * .21); g.lineTo(px + h * .045, py + h * .1); g.lineTo(px - h * .045, py + h * .1); g.fill();
+      for (let q = 0; q < 2; q++) for (let i = 0; i < 24; i++) { const x = (i + r() * .7) / 23 * w, s = h * (.035 + q * .018), y = h * (.86 + q * .07) + r() * h * .03 + Math.sin(t * 2 + i) * h * .004; g.beginPath(); g.arc(x, y, s, 0, 7); g.rect(x - s * 1.700, y + s * 1.200, s * 3.400, h); g.fill(); }
+    },
+    mic(g, w, h, [dark, mid, light], r, t, seed, grad) {
+      g.fillStyle = grad(0, 0, w, h, [0, mix(dark, mid, .5)], [1, dark]); g.fillRect(0, 0, w, h);
+      const q = g.createRadialGradient(w * .62, h * .4, 0, w * .62, h * .4, h * .7); q.addColorStop(0, "rgba(" + rgb(light) + ",.55)"); q.addColorStop(1, "rgba(" + rgb(light) + ",0)"); g.fillStyle = q; g.fillRect(0, 0, w, h);
+      g.save(); g.translate(w * .5, h * .44); g.rotate(-.35); const m = h * .11; g.fillStyle = g.strokeStyle = dark; g.beginPath(); g.roundRect(-m, -m * 2.200, m * 2, m * 3.700, m); g.fill();
+      g.strokeStyle = "rgba(" + rgb(light) + ",.35)"; g.lineWidth = h * .005; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(-m * .75, -m * (1.300 - i * .42)); g.lineTo(m * .75, -m * (1.300 - i * .42)); g.stroke(); }
+      g.strokeStyle = dark; g.lineWidth = h * .02; g.beginPath(); g.arc(0, 0, m * 1.550, .15, Math.PI - .15); g.stroke(); g.restore();
+      g.lineWidth = h * .026; g.beginPath(); g.moveTo(w * .53, h * .6); g.lineTo(w * .4, h * .78); g.lineTo(w * .3, h * 1.050); g.stroke();
+    },
+    track(g, w, h, [dark, mid, light], r, t, seed, grad) {
+      const vx = w * .58, vy = h * .46; g.fillStyle = grad(0, 0, 0, vy, [0, dark], [1, mix(dark, mid, .9)]); g.fillRect(0, 0, w, h); g.fillStyle = dark; g.fillRect(0, vy, w, h);
+      for (let x = 0; x < w; ) { const b = w * (.015 + r() * .04), y = h * (.05 + r() * .16); g.fillRect(x, vy - y, b, y + 1); x += b + w * r() * .012; }
+      g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+      for (let i = 0; i < 26; i++) { const e = (r() * 2 - .8) * w, lit = r() > .5, cx = vx + (e - vx) * .25; g.strokeStyle = grad(0, vy, 0, h, [0, "rgba(" + rgb(lit ? light : mid) + ",.9)"], [1, "rgba(" + rgb(lit ? light : mid) + "," + (.15 + .15 * Math.sin(t * 1.500 + i)) + ")"]); g.lineWidth = h * (.002 + r() * .006); g.beginPath(); g.moveTo(vx + (e - vx) * .01, vy + 2); g.quadraticCurveTo(cx, h * .62, e, h * 1.050); g.stroke(); }
+      g.globalCompositeOperation = "source-over";
+    },
+    court(g, w, h, [dark, mid, light], r, t, seed, grad) {
+      g.fillStyle = dark; g.fillRect(0, 0, w, h); const y0 = h * .4, P = (u, v) => { const k = .42 + v * 1.050; return [w * .5 + (u - .5) * w * k * 1.150, y0 + (h * .68) * v * (.5 + v * .5)]; };
+      const poly = (...p) => { g.beginPath(); p.forEach((q, i) => g[i ? "lineTo" : "moveTo"](...P(...q))); g.closePath(); };
+      g.fillStyle = grad(0, y0, 0, h, [0, mix(dark, mid, .55)], [1, mid]); poly([0, 0], [1, 0], [1, 1], [0, 1]); g.fill();
+      g.strokeStyle = "rgba(" + rgb(light) + ",.75)"; g.lineWidth = h * .006; poly([.04, .04], [.96, .04], [.96, .97], [.04, .97]); g.stroke(); poly([.36, .04], [.64, .04], [.64, .4], [.36, .4]); g.stroke();
+      const [ex, ey] = P(.5, .4), rx = P(.64, .4)[0] - ex; g.beginPath(); g.ellipse(ex, ey, rx, rx * .3, 0, 0, 7); g.stroke();
+      g.strokeStyle = light; g.lineWidth = h * .008; g.strokeRect(w * .44, h * .12, w * .12, h * .14); g.beginPath(); g.ellipse(w * .5, h * .265, w * .022, h * .012, 0, 0, 7); g.stroke(); g.beginPath(); g.moveTo(w * .5, h * .27); g.lineTo(w * .5, y0); g.globalAlpha = .3; g.stroke(); g.globalAlpha = 1;
+      const q = g.createRadialGradient(w * .5, h * .6, 0, w * .5, h * .6, w * .5); q.addColorStop(0, "rgba(" + rgb(light) + ",.22)"); q.addColorStop(1, "rgba(" + rgb(dark) + ",.75)"); g.fillStyle = q; g.fillRect(0, 0, w, h);
+    }
+  };
+  let grain;
+  function drawScene(c, film, t) {
+    const g = c.getContext("2d"), w = c.width, h = c.height, [dark, mid, light] = film.hue, r = rand(film.seed);
+    const grad = (x0, y0, x1, y1, ...s) => { const q = g.createLinearGradient(x0, y0, x1, y1); s.forEach(([k, v]) => q.addColorStop(k, v)); return q; };
+    if (EXTRA[film.kind]) EXTRA[film.kind](g, w, h, film.hue, r, t, film.seed, grad);
+    else if (film.kind === "room") {
+      g.fillStyle = grad(0, 0, w, h, [0, mix(dark, mid, .75)], [1, dark]); g.fillRect(0, 0, w, h);
+      const floor = h * .76, wx = w * (.12 + r() * .08), ww = w * .24, drift = t * w * .0012;
+      g.fillStyle = grad(0, floor, 0, h, [0, mix(dark, mid, .45)], [1, dark]); g.fillRect(0, floor, w, h);
+      g.fillStyle = grad(0, h * .14, 0, floor, [0, mix(mid, light, .55)], [1, light]); g.fillRect(wx, h * .14, ww, floor - h * .14);
+      g.save(); g.beginPath(); g.rect(wx, h * .14, ww, floor - h * .14); g.clip();
+      for (let i = 0; i < 2; i++) { g.fillStyle = mix(light, mid, .4 + i * .4); g.beginPath(); g.moveTo(0, h); for (let x = wx; x <= wx + ww; x += 3) g.lineTo(x, h * (.62 + i * .06) - wave(x / w * 9, film.seed + i, 4) * h * .2); g.lineTo(w, h); g.fill(); }
+      g.restore();
+      g.fillStyle = dark; g.fillRect(wx + ww * .62, h * .14, w * .005, floor - h * .14);
+      const beam = (x, a) => { g.fillStyle = grad(x, 0, x + w * .3, 0, [0, "rgba(" + rgb(light) + "," + a + ")"], [1, "rgba(" + rgb(light) + ",0)"]); g.beginPath(); g.moveTo(x, h * .2); g.lineTo(x + w * .2, h * .3); g.lineTo(x + w * .2, floor); g.lineTo(x, floor); g.fill(); };
+      beam(w * .52 + drift, .32); 
+      g.fillStyle = grad(0, floor, 0, h, [0, "rgba(" + rgb(light) + ",.3)"], [1, "rgba(" + rgb(light) + ",0)"]);
+      g.beginPath(); g.moveTo(wx, floor); g.lineTo(wx + ww, floor); g.lineTo(wx + ww * 1.9, h); g.lineTo(wx + ww * .5, h); g.fill();
+      g.fillStyle = dark; g.fillRect(w * .57, floor - h * .1, w * .25, h * .022); g.fillRect(w * .59, floor - h * .08, w * .006, h * .14); g.fillRect(w * .795, floor - h * .08, w * .006, h * .14);
+    } else {
+      const hz = film.kind === "water" ? h * .56 : h;
+      g.fillStyle = grad(0, 0, 0, film.kind === "water" ? hz : h * .75, [0, mix(dark, mid, .5)], [.6, mid], [1, mix(mid, light, .75)]); g.fillRect(0, 0, w, h);
+      const sx = w * (.62 + r() * .16), sy = h * (film.kind === "water" ? .42 : .36), sr = h * .55, q = g.createRadialGradient(sx, sy, 0, sx, sy, sr);
+      q.addColorStop(0, "rgba(" + rgb(light) + ",.6)"); q.addColorStop(1, "rgba(" + rgb(light) + ",0)"); g.fillStyle = q; g.fillRect(0, 0, w, h);
+      const n = film.kind === "water" ? 3 : 5;
+      for (let i = 0; i < n; i++) {
+        const k = (i + 1) / n, base = film.kind === "water" ? hz : h * (.5 + k * .42), amp = film.kind === "water" ? h * (.34 - i * .09) : h * (film.kind === "forest" ? .2 : .52 - k * .16);
+        const off = t * .004 * k, scale = film.kind === "forest" ? 2 : 2.4 + i * .5, col = mix(mix(mid, light, .35), dark, Math.pow(k, .7));
+        const top = x => base - Math.pow(wave(x / w * scale + off, film.seed + i * 5, 6), 1.5) * amp;
+        g.fillStyle = grad(0, base - amp * .6, 0, base + h * .12, [0, col], [1, film.kind === "water" ? col : mix(mid, dark, k * .8)]);
+        g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w + 2; x += 2) g.lineTo(x, top(x)); g.lineTo(w, h); g.fill();
+        if (film.kind === "forest") {
+          g.fillStyle = col; const step = w * (.012 + k * .02);
+          for (let x = -step, j = 0; x < w + step * 2; x += step * (.55 + r() * .8), j++) {
+            const th = h * (.1 + k * .3) * (.6 + r() * .6), y = top(x) + h * .05, bw = th * .17;
+            for (let b = 0; b < 7; b++) { const yy = y - th + th * b / 7.500, half = bw * (b + 1.300) / 7.500; g.beginPath(); g.moveTo(x, yy - th * .04); g.lineTo(x + half, yy + th * .19); g.lineTo(x - half, yy + th * .19); g.fill(); }
+            g.fillRect(x - th * .008, y - th * .1, th * .016, th * .3);
+          }
+          g.fillStyle = grad(0, base - h * .16, 0, base + h * .1, [0, "rgba(" + rgb(light) + ",0)"], [1, "rgba(" + rgb(light) + "," + (.3 * (1 - k)) + ")"]); g.fillRect(0, 0, w, h);
+        }
+      }
+      if (film.kind === "water") {
+        g.save(); g.beginPath(); g.rect(0, hz, w, h - hz); g.clip(); g.translate(0, hz * 2); g.scale(1, -1); g.globalAlpha = 1; g.drawImage(c, 0, 0, w, hz, 0, 0, w, hz); g.restore();
+        g.fillStyle = grad(0, hz, 0, h, [0, "rgba(11,0,22,.25)"], [1, "rgba(11,0,22,.88)"]); g.fillRect(0, hz, w, h - hz);
+        for (let i = 0; i < 90; i++) { const d = Math.pow(r(), 1.6), y = hz + d * (h - hz), ln = w * (.02 + r() * .1) * (.4 + d), x = (r() * w * 1.2 + t * 4 * (.3 + d)) % (w * 1.2) - w * .1; g.fillStyle = "rgba(" + rgb(light) + "," + (.05 + r() * .09) + ")"; g.fillRect(x, y, ln, Math.max(1, h * .0016)); }
+      }
+    }
+    if (!grain) { grain = document.createElement("canvas"); grain.width = grain.height = 128; const x = grain.getContext("2d"), d = x.createImageData(128, 128), rr = rand(1); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = rr() * 255; d.data[i + 3] = 13; } x.putImageData(d, 0, 0); }
+    const gf = Math.floor(t * 12), gx = gf * 53 % 128, gy = gf * 89 % 128;
+    g.save(); g.translate(-gx, -gy); g.fillStyle = g.createPattern(grain, "repeat"); g.fillRect(0, 0, w + 128, h + 128); g.restore();
+  }
+  function still(art, w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; c.setAttribute("aria-hidden", "true"); drawScene(c, art, 0); return c; }
+
+  const BLANK = { kind: "silk", seed: 1, hue: HUE.violet };
+  function picture(s, w, h) {
+    if (s.image) { const i = el("img"); i.src = s.image; i.alt = ""; i.loading = "lazy"; return i; }
+    return still(s.art || BLANK, w, h);
+  }
+
+  /* Moving background: dark satin with drifting highlights and film grain. Tune it here. */
+  const SITE = "Skinvelope Streams";
+  const MOTION = { drift: 1, glow: 1, grain: .034, grainRate: 12 };   // speed, highlight strength, grain strength, grain changes per second
+  const FRAG = `precision highp float;
+    uniform vec2 size; uniform float t, frame, glow, grain;
+    float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+      return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+    void main() {
+      vec2 p = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) / max(size.x, size.y * .8);
+      vec2 w = p + .16 * vec2(sin(p.y * 4. + t * .21), cos(p.x * 3.4 - t * .17));
+      float f = sin((w.x * 1.1 + w.y * .9) * 7. + 1. + sin(w.y * 4. + w.x * 2. + t * .13) * 1.4 + sin(w.x * 5. - w.y * 3. - t * .19) * .9);
+      float fold = pow(.5 + .5 * f, 3.);
+      float light = smoothstep(.22, .82, noise(p * 2.3 + vec2(t * .055, -t * .04)));   // where the bright spots are
+      vec3 c = mix(vec3(.018, 0., .036), vec3(.105, .02, .185), fold * (.2 + 1.05 * light) * glow);
+      vec2 g = floor(gl_FragCoord.xy) + frame * vec2(37., 71.);
+      c += (hash(g) + hash(g + 191.7) - 1.) * grain * vec3(1., .92, 1.08);
+      gl_FragColor = vec4(c, 1.);
+    }`;
+  function backdrop() {
+    const box = el("div", "nx-back"), c = el("canvas"); box.append(c); box.setAttribute("aria-hidden", "true");
+    const gl = c.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
+    if (!gl) return el("div");                               // no WebGL: the still texture in the CSS shows instead
+    const prog = gl.createProgram();
+    [[gl.VERTEX_SHADER, "attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }"], [gl.FRAGMENT_SHADER, FRAG]].forEach(([type, src]) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s); });
+    gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return el("div");
+    gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const a = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    const u = n => gl.getUniformLocation(prog, n), at = { size: u("size"), t: u("t"), frame: u("frame"), glow: u("glow"), grain: u("grain") };
+    const calm = matchMedia("(prefers-reduced-motion: reduce)"); let last = -1e9, clock = 40, w = 0, h = 0, stopped = false, born = false;
+    c.addEventListener("webglcontextlost", () => { stopped = true; box.remove(); });
+    (function loop(now) {
+      if (stopped || (born && !c.isConnected)) { const x = gl.getExtension("WEBGL_lose_context"); if (!stopped && x) x.loseContext(); return; }
+      requestAnimationFrame(loop);
+      if (!c.isConnected || now === undefined) return; born = true;
+      const resized = c.clientWidth !== w || c.clientHeight !== h;
+      if (now - last < 32 || (calm.matches && !resized && last > 0)) return;       // 30 frames a second; a single still if motion is turned off
+      const r = c.getBoundingClientRect(); if (!resized && (r.bottom < 0 || r.top > innerHeight)) return;
+      if (resized) { w = c.clientWidth; h = c.clientHeight; c.width = w; c.height = h; gl.viewport(0, 0, w, h); }
+      if (last > 0) clock += Math.min(now - last, 100) / 1000 * MOTION.drift; last = now;
+      gl.uniform2f(at.size, w, h); gl.uniform1f(at.t, clock); gl.uniform1f(at.frame, Math.floor(now / 1000 * MOTION.grainRate) % 97);
+      gl.uniform1f(at.glow, MOTION.glow); gl.uniform1f(at.grain, MOTION.grain); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    })();
+    return box;
+  }
+
+  /*
+    NxStreams.mount(container, bins)
+    bins:    [{ name, streams: [...] }]  your site's own bins, in the order to show them
+    stream:  { id, title, by, image, embed }   ids must be unique
+             image = thumbnail address, embed = https address of the stream's player
+    The container sends an "nx-select" event and an "nx-follow" event, both carrying the stream.
+  */
+  function mount(root, bins) {
+    const all = bins.flatMap(b => b.streams), stage = el("div", "nx-stage"), list = el("div", "nx-list"), followed = new Set();
+    let raf = 0;
+    const tell = (name, detail) => root.dispatchEvent(new CustomEvent(name, { detail, bubbles: true }));
+
+    function show(s) {
+      cancelAnimationFrame(raf);
+      const screen = el("div", "nx-screen");
+      if (s.embed && /^https:\/\//.test(s.embed)) {
+        const f = el("iframe"); f.src = s.embed; f.title = s.title; f.allow = "autoplay; fullscreen; picture-in-picture"; f.allowFullscreen = true; screen.append(f);
+      } else {
+        const pic = picture(s, 1280, 720), ctl = el("div", "nx-ctl"), pp = el("button"), live = el("span", "nx-live"), full = el("button");
+        const still = matchMedia("(prefers-reduced-motion: reduce)").matches, from = performance.now(); let on = !still, last = 0;
+        const paint = () => { pp.innerHTML = icon(on ? "pause" : "play"); pp.setAttribute("aria-label", on ? "Pause" : "Play"); live.textContent = on ? "Live" : "Paused"; live.dataset.paused = !on; };
+        const tick = now => { if (!screen.isConnected) return; if (now - last > 40 && pic.tagName === "CANVAS") { last = now; drawScene(pic, s.art || BLANK, (now - from) / 1000); } raf = requestAnimationFrame(tick); };
+        const run = () => { cancelAnimationFrame(raf); if (on) raf = requestAnimationFrame(tick); paint(); };
+        pp.type = full.type = "button"; full.innerHTML = icon("full"); full.setAttribute("aria-label", "Full screen");
+        pp.onclick = () => { on = !on; run(); };
+        full.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (screen.requestFullscreen) screen.requestFullscreen(); };
+        ctl.append(pp, live, full); screen.append(pic, ctl); run();
+      }
+      const now = el("div", "nx-now"), text = el("div"), follow = el("button", "nx-follow"); follow.type = "button";
+      const mark = () => { const f = followed.has(s.id); follow.textContent = f ? "Following" : "Follow"; follow.setAttribute("aria-pressed", f); };
+      follow.onclick = () => { if (!followed.delete(s.id)) followed.add(s.id); mark(); tell("nx-follow", { stream: s, following: followed.has(s.id) }); };
+      mark(); text.append(el("h2", "", s.title), el("p", "nx-by", s.by)); now.append(text, follow);
+      stage.replaceChildren(screen, now);
+      list.querySelectorAll(".nx-row").forEach(r => r.setAttribute("aria-pressed", r.dataset.id === String(s.id)));
+    }
+
+    bins.forEach(b => {
+      const bin = el("section", "nx-bin"), ul = el("ul"); bin.append(el("h3", "", b.name), ul);
+      b.streams.forEach(s => {
+        const li = el("li"), row = el("button", "nx-row"), pic = el("span", "nx-pic"), text = el("span");
+        row.type = "button"; row.dataset.id = s.id;
+        pic.append(picture(s, 320, 180)); text.append(el("span", "nx-name", s.title), el("span", "nx-who", s.by)); row.append(pic, text);
+        row.onclick = () => { show(s); tell("nx-select", { stream: s }); if (stage.getBoundingClientRect().top < 0) stage.scrollIntoView({ block: "start" }); };
+        li.append(row); ul.append(li);
+      });
+      if (!b.streams.length) ul.append(el("li", "nx-none", "No one is live here right now."));
+      list.append(bin);
+    });
+    root.replaceChildren(backdrop(), el("h1", "nx-site", SITE), stage, list);
+    if (all.length) show(all[0]); else stage.remove();
+  }
+  window.NxStreams = { mount };
+
+  /* Placeholder data. Replace the names, bins and streams with the site's real ones. */
+  const art = (kind, seed, hue) => ({ kind, seed, hue: HUE[hue] });
+  mount(document.getElementById("nx-streams"), [
+    { name: "Bin one", streams: [
+      { id: "a1", title: "Late set from the back room", by: "Mara Lind", art: art("stage", 5, "violet") },
+      { id: "a2", title: "Ambient for a long night", by: "Tidewell", art: art("silk", 3, "rose") },
+      { id: "a3", title: "Writing one song, start to finish", by: "Owen Hale", art: art("mic", 8, "deep") } ] },
+    { name: "Bin two", streams: [
+      { id: "b1", title: "First climb of the season", by: "Ridge Club", art: art("ridge", 11, "indigo") },
+      { id: "b2", title: "Night drive, no talking", by: "Kit Arden", art: art("track", 2, "rose") },
+      { id: "b3", title: "Open court, all comers", by: "Southside Runs", art: art("court", 6, "violet") } ] },
+    { name: "Bin three", streams: [
+      { id: "c1", title: "Questions until midnight", by: "Dana Voss", art: art("mic", 4, "rose") },
+      { id: "c2", title: "Quiet lake, live camera", by: "Stillwater", art: art("water", 23, "indigo") } ] }
+  ]);
+})();
+</script>
+</body>
+</html>

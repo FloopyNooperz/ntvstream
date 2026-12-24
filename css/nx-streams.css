@@ -1,0 +1,119 @@
+/* Skinvelope Streams — design stylesheet (from skinvelope-design/skinvelope-streams-light.html).
+   Only change: asset paths point at our own /assets folder (css/ is one level down). */
+
+/* Everything is scoped to .nx-streams and prefixed nx-, so it can sit inside an existing page. */
+@font-face { font-family: "nx-title"; font-style: normal; src: url(../assets/title-font.woff2) format("woff2"); }
+@font-face { font-family: "nx-text"; src: url(../assets/text-font.woff2) format("woff2"); }
+.nx-streams {
+  --nx-bg: #07000E;       /* page: palette purple taken almost to black */
+  --nx-violet: #7139BF;   /* palette: button when pressed or hovered */
+  --nx-light: #CBAEF2;    /* palette: live marker, frame, fine lines */
+  --nx-text: #F3ECFA;
+  --nx-muted: #9F8BB8;
+  --nx-round: 20px;       /* corner size of the main picture; the rest follow from it */
+  --nx-hair: rgba(203, 174, 242, .16);
+  --nx-title: "nx-title", Optima, "Gill Sans", sans-serif;
+  position: relative; isolation: isolate;
+  display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(300px, 1fr); gap: clamp(28px, 3.4vw, 52px) clamp(40px, 6vw, 104px); align-items: start;
+  min-height: 100vh; padding: clamp(20px, 5vw, 80px); color: var(--nx-text);
+  /* grain over dark satin */
+  background: url(../assets/grain.png) 0 0 / 180px, url(../assets/satin.jpg) center / cover, var(--nx-bg);
+  font: 400 16px/1.5 "nx-text", Optima, "Gill Sans", sans-serif; color-scheme: dark;
+}
+.nx-streams *, .nx-streams *::before { box-sizing: border-box; }
+.nx-streams h2, .nx-streams h3, .nx-streams p, .nx-streams ul { margin: 0; padding: 0; font-weight: 400; list-style: none; }
+/* added: subtle outer glow on white text so titles/names read softly against the satin backdrop */
+.nx-streams { --nx-glow: 0 0 6px rgba(243, 236, 250, .38), 0 0 16px rgba(203, 174, 242, .22); }
+.nx-streams .nx-site, .nx-streams .nx-now h2 { text-shadow: var(--nx-glow); }
+.nx-streams .nx-row:hover .nx-name, .nx-streams .nx-row[aria-pressed="true"] .nx-name { text-shadow: var(--nx-glow); }
+.nx-streams .nx-src.on, .nx-streams .nx-chip.on { text-shadow: var(--nx-glow); }
+.nx-streams button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.nx-streams canvas, .nx-streams iframe, .nx-streams img, .nx-streams video { display: block; width: 100%; height: 100%; border: 0; object-fit: cover; }
+.nx-streams svg { width: 16px; height: 16px; fill: currentColor; }
+.nx-streams :focus-visible { outline: 1px solid var(--nx-light); outline-offset: 4px; }
+
+.nx-back { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.nx-streams .nx-back canvas { position: sticky; top: 0; height: 100vh; max-height: 100%; }
+
+.nx-streams .nx-site { grid-column: 1 / -1; margin: 0; font: italic 400 clamp(24px, 2.2vw, 32px)/1.1 var(--nx-title); font-synthesis: style; text-transform: uppercase; letter-spacing: .03em; }
+
+.nx-stage { position: sticky; top: clamp(20px, 5vw, 80px); }
+.nx-screen { border-radius: var(--nx-round); position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #040008; }
+.nx-screen > canvas, .nx-screen > img, .nx-screen > video { filter: brightness(.82) contrast(1.06); animation: nx-reveal .9s ease-out; }
+@keyframes nx-rush { from { opacity: 0; transform: translateX(-36px); } }
+@keyframes nx-reveal { from { filter: brightness(0); } }
+.nx-screen:fullscreen { aspect-ratio: auto; border-radius: 0; }
+.nx-ctl { position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: 6px; padding: 40px 14px 8px; background: linear-gradient(to top, rgba(4,0,8,.8), rgba(4,0,8,0)); }
+.nx-ctl button { width: 44px; height: 44px; display: grid; place-items: center; }
+.nx-ctl button:last-child { margin-left: auto; }
+.nx-live { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; }
+.nx-live::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--nx-light); }
+.nx-live[data-paused="true"]::before { background: none; box-shadow: 0 0 0 1px var(--nx-light); }
+
+.nx-now { margin-top: clamp(28px, 3.4vw, 48px); text-align: center; }
+.nx-now h2 { font: italic 400 clamp(32px, 4.4vw, 68px)/1.02 var(--nx-title); font-synthesis: style; text-transform: uppercase; letter-spacing: .005em; animation: nx-rush .55s cubic-bezier(.1, .8, .2, 1); text-wrap: balance; }
+.nx-streams .nx-by { margin-top: 16px; font-size: 16px; color: var(--nx-muted); }
+.nx-streams .nx-follow { border-radius: calc(var(--nx-round) * .7); margin-top: 28px; height: 48px; min-width: 168px; padding: 0 32px; border: 1px solid rgba(203, 174, 242, .5); transition: background .25s, border-color .25s; }
+.nx-streams .nx-follow:hover { background: var(--nx-violet); border-color: var(--nx-violet); }
+.nx-streams .nx-follow[aria-pressed="true"] { border-color: transparent; color: var(--nx-light); }
+.nx-streams .nx-follow[aria-pressed="true"]:hover { background: none; border-color: var(--nx-hair); }
+
+/* added: source chips under the now-playing title — reddit-archive streams first, related channels after */
+.nx-streams .nx-srcs { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.nx-streams .nx-src { border-radius: calc(var(--nx-round) * .5); padding: 8px 14px; font-size: 13px; border: 1px solid var(--nx-hair); color: var(--nx-muted); background: none; cursor: pointer; transition: background .2s, border-color .2s, color .2s; overflow-wrap: anywhere; }
+.nx-streams .nx-src:hover { border-color: var(--nx-violet); color: var(--nx-text); }
+.nx-streams .nx-src.on { border-color: var(--nx-violet); color: var(--nx-light); }
+.nx-streams .nx-src.nx-fresh { border-color: #38d675; color: #38d675; }
+/* added: quality badge next to the source name (4K / 1080p / 720p / SD…) */
+.nx-streams .nx-src .nx-res { margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; border: 1px solid var(--nx-hair); color: var(--nx-muted); white-space: nowrap; }
+.nx-streams .nx-src.on .nx-res { border-color: var(--nx-violet); color: var(--nx-light); }
+
+/* added: sport filter bar above the bins — browse every live stream by sport */
+.nx-streams .nx-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px; }
+/* added: search box in the filter bar — filters rows by name/subtitle, combined with the sport chip */
+.nx-streams .nx-search { flex: 1 1 160px; min-width: 140px; border-radius: calc(var(--nx-round) * .5); padding: 8px 14px; font-size: 13px; border: 1px solid var(--nx-hair); color: var(--nx-text); background: none; outline: none; transition: border-color .2s; }
+.nx-streams .nx-search:focus { border-color: var(--nx-violet); }
+.nx-streams .nx-search::placeholder { color: var(--nx-muted); }
+.nx-streams .nx-chip { border-radius: calc(var(--nx-round) * .5); padding: 8px 14px; font-size: 13px; border: 1px solid var(--nx-hair); color: var(--nx-muted); background: none; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
+.nx-streams .nx-chip:hover { border-color: var(--nx-violet); color: var(--nx-text); }
+.nx-streams .nx-chip.on { border-color: var(--nx-violet); color: var(--nx-light); }
+
+/* added: embed iframe lives INSIDE the player frame (same container as the video —
+   one player region per game, no stacked empty-player-plus-iframe layout) */
+.nx-streams .nx-embed { margin-top: 16px; border-radius: calc(var(--nx-round) * .6); overflow: hidden; aspect-ratio: 16 / 9; background: #040008; }
+.nx-streams .nx-embed iframe { width: 100%; height: 100%; border: 0; }
+.nx-streams .nx-screen .nx-embed { position: absolute; inset: 0; margin-top: 0; border-radius: 0; aspect-ratio: auto; }
+
+/* added: "no live source" state shown inside the player frame when every source is dead */
+.nx-streams .nx-nosrc { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--nx-muted); font-size: 15px; }
+
+.nx-bin + .nx-bin { margin-top: 52px; }
+.nx-bin h3 { font: italic 400 23px/1.2 var(--nx-title); font-synthesis: style; text-transform: uppercase; letter-spacing: .03em; padding-bottom: 16px; border-bottom: 1px solid var(--nx-hair); }
+.nx-streams .nx-row { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 20px; align-items: center; width: 100%; padding: 14px 0; text-align: left; }
+.nx-pic { border-radius: calc(var(--nx-round) / 2); aspect-ratio: 16 / 9; overflow: hidden; background: #040008; }
+.nx-pic > * { filter: brightness(.55) saturate(.8); transition: filter .35s; }
+.nx-pic > .nx-picwrap { filter: none; }  /* the wrapper holds art + icon; only the art layer gets dimmed */
+.nx-row:hover .nx-pic > * { filter: none; }
+.nx-row[aria-pressed="true"] .nx-pic { outline: 1px solid var(--nx-light); outline-offset: 4px; }
+.nx-row[aria-pressed="true"] .nx-pic > * { filter: none; }
+/* added: league icon overlaid on the placeholder art — the art itself is untouched,
+   the dimming filter applies to the art layer only so the glyph stays bright */
+.nx-picwrap { position: relative; display: block; width: 100%; height: 100%; }
+.nx-picwrap > :first-child { width: 100%; height: 100%; object-fit: cover; }
+.nx-pic .nx-picwrap > :first-child { filter: brightness(.55) saturate(.8); transition: filter .35s; }
+.nx-row:hover .nx-pic .nx-picwrap > :first-child, .nx-row[aria-pressed="true"] .nx-pic .nx-picwrap > :first-child { filter: none; }
+.nx-league { position: absolute; left: 9px; bottom: 7px; width: 30px; height: 30px; pointer-events: none; }
+.nx-league svg { width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(255,255,255,.9)) drop-shadow(0 0 9px rgba(203,174,242,.55)); }
+.nx-name { display: block; font-size: 16px; line-height: 1.35; color: #CFC2DE; overflow-wrap: anywhere; transition: color .25s; }
+.nx-row:hover .nx-name, .nx-row[aria-pressed="true"] .nx-name { color: var(--nx-text); }
+.nx-who { color: var(--nx-muted); font-size: 14px; overflow-wrap: anywhere; }  /* added: our channel rows show long host names */
+.nx-none { color: var(--nx-muted); padding: 16px 0; }
+
+@media (max-width: 900px) {
+  .nx-streams { grid-template-columns: minmax(0, 1fr); padding: 0 0 56px; gap: 56px; }
+  .nx-streams .nx-site { padding: 22px 24px 0; margin-bottom: -50px; }
+  .nx-stage { position: static; padding: 16px 16px 0; }
+  .nx-now { padding: 0 8px; }
+  .nx-list { padding: 0 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .nx-streams * { animation: none !important; transition: none !important; } }

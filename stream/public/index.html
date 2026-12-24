@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stream Discovery</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header>
+    <h1>Stream Discovery</h1>
+    <div class="controls">
+      <div id="sports" class="tabs"></div>
+      <label class="live-toggle"><input type="checkbox" id="liveOnly" /> Live only</label>
+    </div>
+  </header>
+
+  <main>
+    <div id="events" class="grid"></div>
+    <div id="empty" class="empty" hidden>No events found.</div>
+  </main>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-box">
+      <div class="modal-head">
+        <span id="modal-title">Player</span>
+        <button id="modal-close" class="close">&times;</button>
+      </div>
+      <video id="player" controls playsinline></video>
+      <div id="status" class="status"></div>
+      <div id="sources" class="sources"></div>
+    </div>
+  </div>
+
+  <script src="/vendor/hls.min.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
